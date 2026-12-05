@@ -1,0 +1,6 @@
+/target
+/dist
+/.netlify-bin
+Cargo.lock
+.DS_Store
+Thumbs.db
