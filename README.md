@@ -3,7 +3,12 @@
 Aplikasi **Lecture / Learning Management System (LMS)** khusus **SMA Al Irsyad** mata pelajaran **Sosiologi**, dibangun menggunakan bahasa **Rust (Leptos CSR → WebAssembly)** sehingga sangat ringan, cepat, dan **100% gratis di-host di Netlify**.
 
 ## Fitur Utama
+- **Login Multi-Role (Admin, Guru, Siswa):**
+  - **Admin** (`admin` / `admin123`): Kelola semua akun pengguna, reset password, sinkronkan akun siswa, kelola kelas, data, nilai, peringkat, Excel, dan pengaturan sekolah.
+  - **Guru** (`guru` / `guru123`): Kelola kelas custom, siswa, materi Sosiologi, buka/tutup sesi absensi (dengan kode opsional), buat ujian/latihan soal online, input nilai, lihat peringkat, dan import/export Excel.
+  - **Siswa** (Username = `NIS`, Password default = `siswa123`, contoh `20261001` / `siswa123`): Absen mandiri saat sesi dibuka guru, akses langsung materi Sosiologi, kerjakan ujian/latihan soal online (nilai otomatis masuk ke Gradebook & Peringkat), kirim tugas, lihat peringkat kelas, dan ganti password sendiri.
 - **Kelas Custom Bebas:** Tambah/edit/hapus kelas sesuai kebutuhan (misal `X-A`, `XI IPS 1`, `XII Sosiologi`), atur jadwal, ruang, KKM, serta bobot penilaian (`Kehadiran`, `Tugas`, `UH`, `UTS`, `UAS`).
+- **Ujian & Latihan Soal Online:** Guru membuat paket soal pilihan ganda (A/B/C/D) + kunci + pembahasan; siswa mengerjakan langsung di web dan nilai otomatis dihitung serta masuk ke peringkat.
 - **Import & Export Excel (`.xlsx` & `.csv`):**
   - Download **Template Excel (.xlsx)** siap isi.
   - Import data siswa & nilai sekaligus (jika kolom `Kelas` di Excel berisi nama kelas baru, kelas custom dibuat otomatis).

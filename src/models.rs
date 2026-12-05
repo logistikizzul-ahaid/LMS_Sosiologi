@@ -1,6 +1,40 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum UserRole {
+    Admin,
+    Guru,
+    Siswa,
+}
+
+impl UserRole {
+    pub fn label(&self) -> &'static str {
+        match self {
+            UserRole::Admin => "Admin",
+            UserRole::Guru => "Guru",
+            UserRole::Siswa => "Siswa",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct UserAccount {
+    pub id: String,
+    pub username: String,
+    pub password: String,
+    pub nama: String,
+    pub role: UserRole,
+    #[serde(default)]
+    pub student_id: Option<String>,
+    #[serde(default = "default_true")]
+    pub aktif: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SchoolSettings {
     pub nama_sekolah: String,
@@ -8,9 +42,14 @@ pub struct SchoolSettings {
     pub tahun_ajaran: String,
     pub semester: String,
     pub nama_guru: String,
+    #[serde(default)]
     pub pin_guru: String,
+    #[serde(default)]
     pub kunci_mode_guru: bool,
+    #[serde(default)]
     pub samarkan_nama_di_mode_siswa: bool,
+    #[serde(default = "default_true")]
+    pub tampilkan_akun_demo: bool,
 }
 
 impl Default for SchoolSettings {
@@ -20,10 +59,11 @@ impl Default for SchoolSettings {
             mata_pelajaran: "Sosiologi".to_string(),
             tahun_ajaran: "2026/2027".to_string(),
             semester: "Ganjil".to_string(),
-            nama_guru: "Guru Pengampu Sosiologi".to_string(),
+            nama_guru: "Ust. Ahmad Fauzi, S.Sos.".to_string(),
             pin_guru: "1234".to_string(),
             kunci_mode_guru: false,
             samarkan_nama_di_mode_siswa: false,
+            tampilkan_akun_demo: true,
         }
     }
 }
@@ -107,15 +147,6 @@ impl AttendanceStatus {
             AttendanceStatus::Alpha => "Alpha",
         }
     }
-
-    pub fn code(&self) -> &'static str {
-        match self {
-            AttendanceStatus::Hadir => "H",
-            AttendanceStatus::Izin => "I",
-            AttendanceStatus::Sakit => "S",
-            AttendanceStatus::Alpha => "A",
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -127,6 +158,10 @@ pub struct SessionRecord {
     pub topik: String,
     pub catatan_bap: String,
     pub absensi: BTreeMap<String, AttendanceStatus>,
+    #[serde(default)]
+    pub absen_dibuka: bool,
+    #[serde(default)]
+    pub kode_absen: String,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -195,6 +230,46 @@ pub struct Announcement {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct QuizQuestion {
+    pub id: String,
+    pub pertanyaan: String,
+    pub pilihan_a: String,
+    pub pilihan_b: String,
+    pub pilihan_c: String,
+    pub pilihan_d: String,
+    pub kunci: String, // "A", "B", "C", "D"
+    pub pembahasan: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct QuizExam {
+    pub id: String,
+    pub class_id: String,
+    pub judul: String,
+    pub kategori: AssessmentCategory,
+    pub deskripsi: String,
+    pub tanggal: String,
+    pub durasi_menit: u32,
+    pub aktif: bool,
+    pub tampilkan_nilai_langsung: bool,
+    pub soal: Vec<QuizQuestion>,
+    #[serde(default)]
+    pub assessment_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct QuizAttempt {
+    pub id: String,
+    pub quiz_id: String,
+    pub student_id: String,
+    pub jawaban: BTreeMap<String, String>,
+    pub skor: f64,
+    pub benar: usize,
+    pub total_soal: usize,
+    pub waktu_selesai: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LmsState {
     pub settings: SchoolSettings,
     pub classes: Vec<CustomClass>,
@@ -205,6 +280,12 @@ pub struct LmsState {
     pub scores: Vec<ScoreEntry>,
     pub submissions: Vec<StudentSubmission>,
     pub announcements: Vec<Announcement>,
+    #[serde(default)]
+    pub accounts: Vec<UserAccount>,
+    #[serde(default)]
+    pub quizzes: Vec<QuizExam>,
+    #[serde(default)]
+    pub quiz_attempts: Vec<QuizAttempt>,
     pub next_id: u64,
 }
 
@@ -247,5 +328,24 @@ impl LmsState {
             .find(|c| c.id == class_id)
             .map(|c| c.nama.clone())
             .unwrap_or_else(|| "Tanpa Kelas".to_string())
+    }
+
+    pub fn ensure_student_account(&mut self, student: &Student) {
+        let exists = self
+            .accounts
+            .iter()
+            .any(|a| a.student_id.as_deref() == Some(&student.id) || a.username == student.nis);
+        if !exists {
+            let id = self.gen_id("acc");
+            self.accounts.push(UserAccount {
+                id,
+                username: student.nis.clone(),
+                password: "siswa123".to_string(),
+                nama: student.nama.clone(),
+                role: UserRole::Siswa,
+                student_id: Some(student.id.clone()),
+                aktif: true,
+            });
+        }
     }
 }

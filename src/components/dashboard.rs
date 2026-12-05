@@ -134,16 +134,17 @@ pub fn DashboardView(
                     </div>
 
                     <div class="divider"></div>
-                    <h4 class="sub-heading">"Akses Cepat Guru"</h4>
+                    <h4 class="sub-heading">"Akses Cepat"</h4>
                     <div class="quick-actions">
                         <button class="btn btn-sm btn-outline" on:click=move |_| active_tab.set(PageTab::Classes)>"+ Kelas Custom"</button>
                         <button class="btn btn-sm btn-outline" on:click=move |_| active_tab.set(PageTab::Students)>"+ Tambah Siswa"</button>
-                        <button class="btn btn-sm btn-outline" on:click=move |_| active_tab.set(PageTab::Attendance)>"+ Catat Absensi"</button>
+                        <button class="btn btn-sm btn-outline" on:click=move |_| active_tab.set(PageTab::Attendance)>"+ Buka Absensi"</button>
+                        <button class="btn btn-sm btn-outline" on:click=move |_| active_tab.set(PageTab::Quizzes)>"+ Buat Ujian / Soal"</button>
                         <button class="btn btn-sm btn-outline" on:click=move |_| active_tab.set(PageTab::Grades)>"+ Input Nilai"</button>
                         <button class="btn btn-sm btn-outline" on:click=move |_| {
-                            notify.run("Gunakan Mode Siswa di menu kiri untuk melihat tampilan siswa.".to_string());
+                            notify.run("Menampilkan pratinjau Portal Siswa.".to_string());
                             active_tab.set(PageTab::StudentPortal);
-                        }>"🎓 Pratinjau Siswa"</button>
+                        }>"🎓 Pratinjau Portal Siswa"</button>
                     </div>
                 </div>
             </div>

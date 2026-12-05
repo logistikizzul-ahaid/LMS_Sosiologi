@@ -59,14 +59,16 @@ pub fn StudentsView(state: RwSignal<LmsState>, notify: Callback<String>) -> impl
                 }
             } else {
                 let id = st.gen_id("stu");
-                st.students.push(Student {
+                let new_stu = Student {
                     id,
                     nis: nis_val,
                     nama: nama_val.clone(),
                     class_id: cid,
                     jenis_kelamin: gender.get(),
                     catatan: catatan.get().trim().to_string(),
-                });
+                };
+                st.ensure_student_account(&new_stu);
+                st.students.push(new_stu);
             }
         });
 

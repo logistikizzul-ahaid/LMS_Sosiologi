@@ -1,16 +1,23 @@
 use crate::models::LmsState;
-use crate::seed::create_default_state;
+use crate::seed::{create_default_quizzes, create_default_state, ensure_default_accounts};
 use js_sys::Uint8Array;
 use wasm_bindgen::JsCast;
 use web_sys::{Blob, BlobPropertyBag, HtmlAnchorElement, Url};
 
 const STORAGE_KEY: &str = "sma_al_irsyad_lms_sosiologi_v1";
+const SESSION_USER_KEY: &str = "sma_al_irsyad_lms_active_user_v1";
 
 pub fn load_state() -> LmsState {
     if let Some(win) = web_sys::window() {
         if let Ok(Some(storage)) = win.local_storage() {
             if let Ok(Some(raw)) = storage.get_item(STORAGE_KEY) {
-                if let Ok(parsed) = serde_json::from_str::<LmsState>(&raw) {
+                if let Ok(mut parsed) = serde_json::from_str::<LmsState>(&raw) {
+                    if parsed.accounts.is_empty() {
+                        ensure_default_accounts(&mut parsed);
+                    }
+                    if parsed.quizzes.is_empty() && !parsed.classes.is_empty() {
+                        parsed.quizzes = create_default_quizzes();
+                    }
                     return parsed;
                 }
             }
@@ -24,6 +31,30 @@ pub fn save_state(state: &LmsState) {
         if let Ok(Some(storage)) = win.local_storage() {
             if let Ok(json) = serde_json::to_string(state) {
                 let _ = storage.set_item(STORAGE_KEY, &json);
+            }
+        }
+    }
+}
+
+pub fn load_active_user_id() -> Option<String> {
+    let win = web_sys::window()?;
+    let storage = win.local_storage().ok()??;
+    storage
+        .get_item(SESSION_USER_KEY)
+        .ok()?
+        .filter(|s| !s.is_empty())
+}
+
+pub fn save_active_user_id(user_id: Option<&str>) {
+    if let Some(win) = web_sys::window() {
+        if let Ok(Some(storage)) = win.local_storage() {
+            match user_id {
+                Some(id) => {
+                    let _ = storage.set_item(SESSION_USER_KEY, id);
+                }
+                None => {
+                    let _ = storage.remove_item(SESSION_USER_KEY);
+                }
             }
         }
     }

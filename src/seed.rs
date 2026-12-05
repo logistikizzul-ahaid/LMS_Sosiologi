@@ -1,8 +1,133 @@
 use crate::models::{
     Announcement, AssessmentCategory, AssessmentItem, AttendanceStatus, CustomClass, GradeWeights,
-    LmsState, Material, SchoolSettings, ScoreEntry, SessionRecord, Student,
+    LmsState, Material, QuizExam, QuizQuestion, SchoolSettings, ScoreEntry, SessionRecord, Student,
+    UserAccount, UserRole,
 };
 use std::collections::BTreeMap;
+
+pub fn ensure_default_accounts(state: &mut LmsState) {
+    if !state.accounts.iter().any(|a| a.role == UserRole::Admin) {
+        let id = state.gen_id("acc");
+        state.accounts.push(UserAccount {
+            id,
+            username: "admin".into(),
+            password: "admin123".into(),
+            nama: "Administrator SMA Al Irsyad".into(),
+            role: UserRole::Admin,
+            student_id: None,
+            aktif: true,
+        });
+    }
+    if !state.accounts.iter().any(|a| a.role == UserRole::Guru) {
+        let id = state.gen_id("acc");
+        state.accounts.push(UserAccount {
+            id,
+            username: "guru".into(),
+            password: "guru123".into(),
+            nama: state.settings.nama_guru.clone(),
+            role: UserRole::Guru,
+            student_id: None,
+            aktif: true,
+        });
+    }
+    let students_snapshot = state.students.clone();
+    for stu in &students_snapshot {
+        state.ensure_student_account(stu);
+    }
+}
+
+pub fn create_default_quizzes() -> Vec<QuizExam> {
+    vec![
+        QuizExam {
+            id: "quiz-1".into(),
+            class_id: "cls-1".into(),
+            judul: "Latihan Soal: Pengantar & Interaksi Sosial".into(),
+            kategori: AssessmentCategory::Tugas,
+            deskripsi: "Latihan soal pilihan ganda materi dasar sosiologi dan syarat interaksi sosial.".into(),
+            tanggal: "2026-12-10".into(),
+            durasi_menit: 20,
+            aktif: true,
+            tampilkan_nilai_langsung: true,
+            assessment_id: Some("asm-1".into()),
+            soal: vec![
+                QuizQuestion {
+                    id: "q-1".into(),
+                    pertanyaan: "Sosiologi didasarkan pada hasil observasi terhadap kenyataan sosial, bukan spekulasi semata. Sifat sosiologi ini disebut...".into(),
+                    pilihan_a: "Teoritis".into(),
+                    pilihan_b: "Empiris".into(),
+                    pilihan_c: "Kumulatif".into(),
+                    pilihan_d: "Non-etis".into(),
+                    kunci: "B".into(),
+                    pembahasan: "Empiris berarti ilmu pengetahuan didasarkan pada observasi kenyataan dan akal sehat, bukan spekulatif.".into(),
+                },
+                QuizQuestion {
+                    id: "q-2".into(),
+                    pertanyaan: "Dua syarat utama terjadinya interaksi sosial menurut Soerjono Soekanto adalah...".into(),
+                    pilihan_a: "Imitasi dan sugesti".into(),
+                    pilihan_b: "Kontak sosial dan komunikasi".into(),
+                    pilihan_c: "Kerja sama dan akomodasi".into(),
+                    pilihan_d: "Nilai dan norma sosial".into(),
+                    kunci: "B".into(),
+                    pembahasan: "Syarat terjadinya interaksi sosial adalah adanya kontak sosial (primer/sekunder) dan komunikasi.".into(),
+                },
+                QuizQuestion {
+                    id: "q-3".into(),
+                    pertanyaan: "Upaya penyelesaian konflik di SMA Al Irsyad dengan menghadirkan guru BK sebagai pihak ketiga yang memberi nasihat tanpa keputusan mengikat disebut...".into(),
+                    pilihan_a: "Arbitrase".into(),
+                    pilihan_b: "Mediasi".into(),
+                    pilihan_c: "Koersi".into(),
+                    pilihan_d: "Ajudikasi".into(),
+                    kunci: "B".into(),
+                    pembahasan: "Mediasi menggunakan pihak ketiga yang netral sebagai penasihat tanpa wewenang memutus.".into(),
+                },
+                QuizQuestion {
+                    id: "q-4".into(),
+                    pertanyaan: "Tokoh yang pertama kali mencetuskan istilah 'Sosiologi' adalah...".into(),
+                    pilihan_a: "Max Weber".into(),
+                    pilihan_b: "Emile Durkheim".into(),
+                    pilihan_c: "Auguste Comte".into(),
+                    pilihan_d: "Karl Marx".into(),
+                    kunci: "C".into(),
+                    pembahasan: "Auguste Comte memperkenalkan istilah sosiologi dalam bukunya Cours de Philosophie Positive.".into(),
+                },
+            ],
+        },
+        QuizExam {
+            id: "quiz-2".into(),
+            class_id: "cls-2".into(),
+            judul: "Ulangan Harian: Kelompok & Konflik Sosial".into(),
+            kategori: AssessmentCategory::UH,
+            deskripsi: "Ulangan Harian Sosiologi Kelas XI IPS 1 mengenai dinamika kelompok sosial.".into(),
+            tanggal: "2026-12-12".into(),
+            durasi_menit: 30,
+            aktif: true,
+            tampilkan_nilai_langsung: true,
+            assessment_id: Some("asm-6".into()),
+            soal: vec![
+                QuizQuestion {
+                    id: "q-5".into(),
+                    pertanyaan: "Kelompok sosial yang ditandai dengan hubungan batin murni, alami, dan kekal (seperti keluarga) oleh Ferdinand Tonnies disebut...".into(),
+                    pilihan_a: "Gesellschaft".into(),
+                    pilihan_b: "Gemeinschaft".into(),
+                    pilihan_c: "Out-group".into(),
+                    pilihan_d: "Kelompok sekunder".into(),
+                    kunci: "B".into(),
+                    pembahasan: "Gemeinschaft (paguyuban) memiliki ikatan batin yang murni dan alamiah.".into(),
+                },
+                QuizQuestion {
+                    id: "q-6".into(),
+                    pertanyaan: "Salah satu dampak positif dari konflik sosial yang terkelola dengan baik adalah...".into(),
+                    pilihan_a: "Retaknya hubungan antaranggota".into(),
+                    pilihan_b: "Munculnya dominasi kelompok".into(),
+                    pilihan_c: "Meningkatnya solidaritas internal kelompok".into(),
+                    pilihan_d: "Rusaknya harta benda".into(),
+                    kunci: "C".into(),
+                    pembahasan: "Menurut Lewis Coser, konflik dengan pihak luar dapat memperkuat solidaritas in-group.".into(),
+                },
+            ],
+        },
+    ]
+}
 
 pub fn create_default_state() -> LmsState {
     let classes = vec![
@@ -201,6 +326,8 @@ pub fn create_default_state() -> LmsState {
             topik: "Pengantar Sosiologi & Objek Kajiannya".into(),
             catatan_bap: "Diskusi berjalan kondusif, siswa aktif memberikan contoh gejala sosial di sekolah.".into(),
             absensi: abs1,
+            absen_dibuka: false,
+            kode_absen: "".into(),
         },
         SessionRecord {
             id: "ses-2".into(),
@@ -210,6 +337,19 @@ pub fn create_default_state() -> LmsState {
             topik: "Interaksi Sosial Asosiatif & Disosiatif".into(),
             catatan_bap: "Simulasi studi kasus kerja sama dan mediasi konflik antar teman sebaya.".into(),
             absensi: abs2,
+            absen_dibuka: false,
+            kode_absen: "".into(),
+        },
+        SessionRecord {
+            id: "ses-5".into(),
+            class_id: "cls-1".into(),
+            pertemuan_ke: 3,
+            tanggal: "2026-12-05".into(),
+            topik: "Nilai, Norma & Pengendalian Sosial (Sesi Absen Aktif)".into(),
+            catatan_bap: "Presensi mandiri siswa dibuka pada pertemuan ini.".into(),
+            absensi: BTreeMap::new(),
+            absen_dibuka: true,
+            kode_absen: "".into(),
         },
         SessionRecord {
             id: "ses-3".into(),
@@ -219,6 +359,8 @@ pub fn create_default_state() -> LmsState {
             topik: "Kelompok Sosial & Dinamika Masyarakat".into(),
             catatan_bap: "Presentasi peta konsep kelompok primer dan sekunder.".into(),
             absensi: abs3,
+            absen_dibuka: true,
+            kode_absen: "".into(),
         },
         SessionRecord {
             id: "ses-4".into(),
@@ -228,11 +370,12 @@ pub fn create_default_state() -> LmsState {
             topik: "Teori Perubahan Sosial & Globalisasi".into(),
             catatan_bap: "Analisis artikel dampak media sosial terhadap perilaku remaja.".into(),
             absensi: abs4,
+            absen_dibuka: true,
+            kode_absen: "".into(),
         },
     ];
 
     let assessments = vec![
-        // Kelas X-A
         AssessmentItem {
             id: "asm-1".into(),
             class_id: "cls-1".into(),
@@ -265,7 +408,6 @@ pub fn create_default_state() -> LmsState {
             tanggal_deadline: "2026-12-01".into(),
             deskripsi: "Penilaian Akhir Semester Sosiologi Kelas X-A.".into(),
         },
-        // Kelas XI IPS 1
         AssessmentItem {
             id: "asm-5".into(),
             class_id: "cls-2".into(),
@@ -298,7 +440,6 @@ pub fn create_default_state() -> LmsState {
             tanggal_deadline: "2026-12-02".into(),
             deskripsi: "Ujian Akhir Semester Kelas XI IPS 1.".into(),
         },
-        // Kelas XII IPS 1
         AssessmentItem {
             id: "asm-9".into(),
             class_id: "cls-3".into(),
@@ -334,47 +475,38 @@ pub fn create_default_state() -> LmsState {
     ];
 
     let scores = vec![
-        // stu-1 Aisyah
         ScoreEntry { student_id: "stu-1".into(), assessment_id: "asm-1".into(), nilai: 94.0 },
         ScoreEntry { student_id: "stu-1".into(), assessment_id: "asm-2".into(), nilai: 90.0 },
         ScoreEntry { student_id: "stu-1".into(), assessment_id: "asm-3".into(), nilai: 92.0 },
         ScoreEntry { student_id: "stu-1".into(), assessment_id: "asm-4".into(), nilai: 95.0 },
-        // stu-2 Zaki
         ScoreEntry { student_id: "stu-2".into(), assessment_id: "asm-1".into(), nilai: 88.0 },
         ScoreEntry { student_id: "stu-2".into(), assessment_id: "asm-2".into(), nilai: 86.0 },
         ScoreEntry { student_id: "stu-2".into(), assessment_id: "asm-3".into(), nilai: 84.0 },
         ScoreEntry { student_id: "stu-2".into(), assessment_id: "asm-4".into(), nilai: 89.0 },
-        // stu-3 Nabila
         ScoreEntry { student_id: "stu-3".into(), assessment_id: "asm-1".into(), nilai: 90.0 },
         ScoreEntry { student_id: "stu-3".into(), assessment_id: "asm-2".into(), nilai: 85.0 },
         ScoreEntry { student_id: "stu-3".into(), assessment_id: "asm-3".into(), nilai: 88.0 },
         ScoreEntry { student_id: "stu-3".into(), assessment_id: "asm-4".into(), nilai: 86.0 },
-        // stu-4 Fajar
         ScoreEntry { student_id: "stu-4".into(), assessment_id: "asm-1".into(), nilai: 70.0 },
         ScoreEntry { student_id: "stu-4".into(), assessment_id: "asm-2".into(), nilai: 68.0 },
         ScoreEntry { student_id: "stu-4".into(), assessment_id: "asm-3".into(), nilai: 72.0 },
         ScoreEntry { student_id: "stu-4".into(), assessment_id: "asm-4".into(), nilai: 74.0 },
-        // stu-5 Hana
         ScoreEntry { student_id: "stu-5".into(), assessment_id: "asm-5".into(), nilai: 95.0 },
         ScoreEntry { student_id: "stu-5".into(), assessment_id: "asm-6".into(), nilai: 92.0 },
         ScoreEntry { student_id: "stu-5".into(), assessment_id: "asm-7".into(), nilai: 91.0 },
         ScoreEntry { student_id: "stu-5".into(), assessment_id: "asm-8".into(), nilai: 94.0 },
-        // stu-6 Rafi
         ScoreEntry { student_id: "stu-6".into(), assessment_id: "asm-5".into(), nilai: 82.0 },
         ScoreEntry { student_id: "stu-6".into(), assessment_id: "asm-6".into(), nilai: 80.0 },
         ScoreEntry { student_id: "stu-6".into(), assessment_id: "asm-7".into(), nilai: 79.0 },
         ScoreEntry { student_id: "stu-6".into(), assessment_id: "asm-8".into(), nilai: 83.0 },
-        // stu-7 Zahra
         ScoreEntry { student_id: "stu-7".into(), assessment_id: "asm-5".into(), nilai: 88.0 },
         ScoreEntry { student_id: "stu-7".into(), assessment_id: "asm-6".into(), nilai: 87.0 },
         ScoreEntry { student_id: "stu-7".into(), assessment_id: "asm-7".into(), nilai: 85.0 },
         ScoreEntry { student_id: "stu-7".into(), assessment_id: "asm-8".into(), nilai: 89.0 },
-        // stu-8 Luqman
         ScoreEntry { student_id: "stu-8".into(), assessment_id: "asm-9".into(), nilai: 91.0 },
         ScoreEntry { student_id: "stu-8".into(), assessment_id: "asm-10".into(), nilai: 89.0 },
         ScoreEntry { student_id: "stu-8".into(), assessment_id: "asm-11".into(), nilai: 90.0 },
         ScoreEntry { student_id: "stu-8".into(), assessment_id: "asm-12".into(), nilai: 92.0 },
-        // stu-9 Salma
         ScoreEntry { student_id: "stu-9".into(), assessment_id: "asm-9".into(), nilai: 86.0 },
         ScoreEntry { student_id: "stu-9".into(), assessment_id: "asm-10".into(), nilai: 84.0 },
         ScoreEntry { student_id: "stu-9".into(), assessment_id: "asm-11".into(), nilai: 85.0 },
@@ -386,21 +518,21 @@ pub fn create_default_state() -> LmsState {
             id: "ann-1".into(),
             class_id: "ALL".into(),
             judul: "Selamat Datang di LMS Sosiologi SMA Al Irsyad".into(),
-            isi: "Seluruh materi pembelajaran, jadwal pertemuan, pengumpulan tugas, dan peringkat nilai dapat dipantau melalui portal ini.".into(),
-            tanggal: "2026-08-01".into(),
+            isi: "Siswa dapat mengisi absen mandiri, membaca materi sosiologi, mengerjakan latihan/ujian online, dan melihat peringkat kelas.".into(),
+            tanggal: "2026-12-05".into(),
             penting: true,
         },
         Announcement {
             id: "ann-2".into(),
             class_id: "cls-1".into(),
-            judul: "Pengumpulan Laporan Observasi Interaksi Sosial".into(),
-            isi: "Mohon siswa kelas X-A memastikan laporan observasi dikumpulkan sebelum batas waktu atau langsung melalui Mode Siswa.".into(),
-            tanggal: "2026-08-15".into(),
+            judul: "Latihan Soal Interaksi Sosial Sudah Dibuka".into(),
+            isi: "Silakan siswa kelas X-A login dan kerjakan Latihan Soal pada menu Ujian & Latihan Soal.".into(),
+            tanggal: "2026-12-05".into(),
             penting: false,
         },
     ];
 
-    LmsState {
+    let mut state = LmsState {
         settings: SchoolSettings::default(),
         classes,
         students,
@@ -410,12 +542,18 @@ pub fn create_default_state() -> LmsState {
         scores,
         submissions: Vec::new(),
         announcements,
-        next_id: 100,
-    }
+        accounts: Vec::new(),
+        quizzes: create_default_quizzes(),
+        quiz_attempts: Vec::new(),
+        next_id: 200,
+    };
+
+    ensure_default_accounts(&mut state);
+    state
 }
 
 pub fn create_empty_state() -> LmsState {
-    LmsState {
+    let mut state = LmsState {
         settings: SchoolSettings::default(),
         classes: Vec::new(),
         students: Vec::new(),
@@ -425,6 +563,11 @@ pub fn create_empty_state() -> LmsState {
         scores: Vec::new(),
         submissions: Vec::new(),
         announcements: Vec::new(),
+        accounts: Vec::new(),
+        quizzes: Vec::new(),
+        quiz_attempts: Vec::new(),
         next_id: 1,
-    }
+    };
+    ensure_default_accounts(&mut state);
+    state
 }

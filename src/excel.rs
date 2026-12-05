@@ -609,28 +609,32 @@ fn process_table_rows(
                 existing.id.clone()
             } else {
                 let id = state.gen_id("stu");
-                state.students.push(Student {
+                let new_stu = Student {
                     id: id.clone(),
                     nis: nis_raw,
                     nama,
                     class_id: target_class_id.clone(),
                     jenis_kelamin: gender,
                     catatan,
-                });
+                };
+                state.ensure_student_account(&new_stu);
+                state.students.push(new_stu);
                 report.siswa_ditambah += 1;
                 id
             }
         } else {
             let id = state.gen_id("stu");
             let auto_nis = format!("2026{:04}", state.next_id);
-            state.students.push(Student {
+            let new_stu = Student {
                 id: id.clone(),
                 nis: auto_nis,
                 nama,
                 class_id: target_class_id.clone(),
                 jenis_kelamin: gender,
                 catatan,
-            });
+            };
+            state.ensure_student_account(&new_stu);
+            state.students.push(new_stu);
             report.siswa_ditambah += 1;
             id
         };

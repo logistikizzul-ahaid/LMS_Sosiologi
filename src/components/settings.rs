@@ -11,6 +11,7 @@ pub fn SettingsView(state: RwSignal<LmsState>, notify: Callback<String>) -> impl
     let semester = RwSignal::new(initial.semester);
     let nama_guru = RwSignal::new(initial.nama_guru);
     let samarkan = RwSignal::new(initial.samarkan_nama_di_mode_siswa);
+    let tampilkan_demo = RwSignal::new(initial.tampilkan_akun_demo);
 
     let on_save = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
@@ -21,6 +22,7 @@ pub fn SettingsView(state: RwSignal<LmsState>, notify: Callback<String>) -> impl
             st.settings.semester = semester.get().trim().to_string();
             st.settings.nama_guru = nama_guru.get().trim().to_string();
             st.settings.samarkan_nama_di_mode_siswa = samarkan.get();
+            st.settings.tampilkan_akun_demo = tampilkan_demo.get();
         });
         notify.run("Pengaturan sekolah dan mata pelajaran disimpan.".to_string());
     };
@@ -68,7 +70,15 @@ pub fn SettingsView(state: RwSignal<LmsState>, notify: Callback<String>) -> impl
                             prop:checked=samarkan
                             on:change=move |ev| samarkan.set(event_target_checked(&ev))
                         />
-                        <span>"Samarkan nama siswa lain di papan peringkat Mode Siswa (privasi nilai)"</span>
+                        <span>"Samarkan nama siswa lain di papan peringkat Portal Siswa (privasi nilai)"</span>
+                    </label>
+                    <label class="checkbox-row">
+                        <input
+                            type="checkbox"
+                            prop:checked=tampilkan_demo
+                            on:change=move |ev| tampilkan_demo.set(event_target_checked(&ev))
+                        />
+                        <span>"Tampilkan info akun demo di halaman Login"</span>
                     </label>
                     <button type="submit" class="btn btn-primary mt-sm">"Simpan Pengaturan"</button>
                 </form>
