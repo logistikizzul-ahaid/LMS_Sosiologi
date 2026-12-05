@@ -12,8 +12,8 @@ console_error_panic_hook = "0.1"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
-calamine = "0.26"
-rust_xlsxwriter = { version = "0.82", features = ["wasm"] }
+calamine = "0.39"
+rust_xlsxwriter = { version = "0.105", features = ["wasm"] }
 web-sys = { version = "0.3", features = [
     "Window",
     "Document",
