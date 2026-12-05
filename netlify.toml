@@ -1,5 +1,5 @@
 [build]
-  command = "bash netlify-build.sh"
+  command = "tr -d '\\r' < netlify-build.sh | bash"
   publish = "dist"
 
 [[redirects]]
